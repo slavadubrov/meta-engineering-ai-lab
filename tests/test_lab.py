@@ -103,6 +103,10 @@ class ExperimentContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_bundle(repeats=6)
 
+    def test_missing_role(self):
+        with self.assertRaisesRegex(ValueError, "Missing scenario role"):
+            validate_scenarios(self.scenarios[:1])
+
     def test_dates_are_canonical_before_lexical_comparison(self):
         scenarios = deepcopy(self.scenarios)
         scenarios[0]["events"][0]["at"] = "20260101"

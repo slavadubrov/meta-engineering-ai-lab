@@ -1,5 +1,14 @@
 # Meta-Engineering AI Lab
 
+![Test a proposed change to agent memory. Recorded failure, candidate settings, decision.](docs/workflow.svg)
+
+With [uv](https://docs.astral.sh/uv/) and Make, run these commands from the repository root. Python 3.14 is the default.
+
+```sh
+make setup
+make test
+```
+
 Companion code for **Meta-Engineering AI Systems**, a series about closed-loop AI engineering: an agent proposes changes, experiments test them, and feedback guides the next attempt.
 
 An **outer LLM agent improves a memory tool**. It reads recorded failures, proposes a small configuration change, receives the Python evaluation, and chooses what to try next. The memory tool is deterministic; the agent choosing its changes uses GPT-5.6 Luna.

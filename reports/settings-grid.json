@@ -1,6 +1,6 @@
 {
   "label": "Retrospective diagnostic on the 20 public development scenarios. It uses the fixture confidence scores and ignores the campaigns' decision budget; it is not a budget-matched optimizer comparison.",
-  "source_sha256": "e29a92de7497dff9e97d07de7aba37ebf30c26f9d7c55ec8f515dced8ce0418a",
+  "source_sha256": "9645e503075f2d8acc1c356802efaf44f9035dd301080ef980f3001f968d7dd7",
   "scenario_count": 20,
   "threshold_classes": [
     {

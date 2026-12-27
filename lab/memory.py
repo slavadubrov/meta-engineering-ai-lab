@@ -210,12 +210,13 @@ def validate_scenarios(scenarios: list[dict]) -> None:
     """Reject malformed imported fixtures before evaluating any candidate."""
     if not isinstance(scenarios, list) or not 1 <= len(scenarios) <= 64:
         raise ValueError("Expected 1 through 64 scenarios")
+    roles = {"search", "evaluation", "adversarial"}
     ids = set()
     for scenario in scenarios:
         if scenario["id"] in ids:
             raise ValueError("Scenario IDs must be unique")
         ids.add(scenario["id"])
-        if scenario["role"] not in {"search", "evaluation", "adversarial"}:
+        if scenario["role"] not in roles:
             raise ValueError("Unknown scenario role")
         if not 1 <= len(scenario["events"]) <= 64:
             raise ValueError("Each scenario needs 1 through 64 events")
@@ -242,6 +243,8 @@ def validate_scenarios(scenarios: list[dict]) -> None:
                         raise ValueError("Invalid query text")
                     if event["expected"] is not None and not isinstance(event["expected"], str):
                         raise ValueError("Expected answer must be a string or null")
+    if {s["role"] for s in scenarios} != roles:
+        raise ValueError("Missing scenario role for the report")
 
 
 def canonical_date(value: str) -> None:
