@@ -206,42 +206,51 @@ class Memory:
         }
 
 
+def _validate_event(event: dict) -> None:
+    action = event["action"]
+    if action not in {"write", "query", "delete"}:
+        raise ValueError("Unknown event action")
+    canonical_date(event["at"])
+    fields = ("tenant", "user") if action == "write" else ("tenant", "user", "entity", "key")
+    for name in fields:
+        if not isinstance(event[name], str) or not 1 <= len(event[name]) <= 80:
+            raise ValueError(f"Invalid {name}")
+    if action == "write":
+        FactProposal.model_validate(event["fact"])
+        if type(event["should_retain"]) is not bool:
+            raise ValueError("should_retain must be a boolean")
+    elif action == "query":
+        _validate_query(event)
+
+
+def _validate_query(event: dict) -> None:
+    canonical_date(event["as_of"])
+    if not isinstance(event["text"], str) or not 1 <= len(event["text"]) <= 256:
+        raise ValueError("Invalid query text")
+    if event["expected"] is not None and not isinstance(event["expected"], str):
+        raise ValueError("Expected answer must be a string or null")
+
+
 def validate_scenarios(scenarios: list[dict]) -> None:
     """Reject malformed imported fixtures before evaluating any candidate."""
     if not isinstance(scenarios, list) or not 1 <= len(scenarios) <= 64:
         raise ValueError("Expected 1 through 64 scenarios")
+    roles = {"search", "evaluation", "adversarial"}
     ids = set()
     for scenario in scenarios:
         if scenario["id"] in ids:
             raise ValueError("Scenario IDs must be unique")
         ids.add(scenario["id"])
-        if scenario["role"] not in {"search", "evaluation", "adversarial"}:
+        if scenario["role"] not in roles:
             raise ValueError("Unknown scenario role")
         if not 1 <= len(scenario["events"]) <= 64:
             raise ValueError("Each scenario needs 1 through 64 events")
         if not any(event["action"] == "query" for event in scenario["events"]):
             raise ValueError("Each scenario needs at least one downstream query")
         for event in scenario["events"]:
-            if event["action"] not in {"write", "query", "delete"}:
-                raise ValueError("Unknown event action")
-            canonical_date(event["at"])
-            for name in ("tenant", "user"):
-                if not isinstance(event[name], str) or not 1 <= len(event[name]) <= 80:
-                    raise ValueError(f"Invalid {name}")
-            if event["action"] == "write":
-                FactProposal.model_validate(event["fact"])
-                if type(event["should_retain"]) is not bool:
-                    raise ValueError("should_retain must be a boolean")
-            else:
-                for name in ("entity", "key"):
-                    if not isinstance(event[name], str) or not 1 <= len(event[name]) <= 80:
-                        raise ValueError(f"Invalid {name}")
-                if event["action"] == "query":
-                    canonical_date(event["as_of"])
-                    if not isinstance(event["text"], str) or not 1 <= len(event["text"]) <= 256:
-                        raise ValueError("Invalid query text")
-                    if event["expected"] is not None and not isinstance(event["expected"], str):
-                        raise ValueError("Expected answer must be a string or null")
+            _validate_event(event)
+    if {s["role"] for s in scenarios} != roles:
+        raise ValueError("Missing scenario role for the report")
 
 
 def canonical_date(value: str) -> None:

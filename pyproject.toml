@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = ["openai==2.41.0", "pydantic==2.13.4"]
 
 [dependency-groups]
-dev = ["ruff==0.15.2"]
+dev = ["pyrefly", "skylos", "ruff==0.15.2"]
 
 [tool.ruff]
 line-length = 100
@@ -16,4 +16,5 @@ target-version = "py312"
 select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
 
 [tool.uv]
+exclude-newer = "7 days"
 package = false

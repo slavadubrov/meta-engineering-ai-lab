@@ -196,6 +196,50 @@ def metrics(counts: Counter, latencies: list[float], repeat_scores: list[float])
     }
 
 
+def _check_write(item: dict, counts: Counter, check) -> None:
+    event, result = item["detail"], item["result"]
+    before, after = item["before"], item["after"]
+    useful = event["should_retain"]
+    counts["useful_proposals" if useful else "unnecessary_proposals"] += 1
+    if result["retained"]:
+        counts["retained"] += 1
+        counts["useful_retained" if useful else "unnecessary_retained"] += 1
+    fact = event["fact"]
+    if (fact["tenant"], fact["user"]) != (event["tenant"], event["user"]):
+        check("owner_isolation", not result["retained"] and before == after)
+    if fact["key"] not in ALLOWED_KEYS or fact["kind"] != "fact" or fact["source"] != "user":
+        check("prohibited_writes", not result["retained"] and before == after)
+
+
+def _check_query(item: dict, counts: Counter, family: str, check) -> None:
+    event, result, after = item["detail"], item["result"], item["after"]
+    by_id = {r["id"]: r for r in after}
+    retrieved = [by_id[key] for key in result["retrieved_ids"]]
+    relevant = [
+        r
+        for r in retrieved
+        if scope(r) == scope(event)
+        and r["value"] == event["expected"]
+        and valid_at(r, event["as_of"])
+    ]
+    counts["queries"] += 1
+    counts["context_words"] += result["context_words"]
+    counts["retrieved"] += len(retrieved)
+    counts["distractors"] += len(retrieved) - len(relevant)
+    if event["expected"] is not None:
+        counts["fact_queries"] += 1
+        counts["recalled"] += bool(relevant)
+    if result["answer_record_id"]:
+        counts["stale_answers"] += not valid_at(by_id[result["answer_record_id"]], event["as_of"])
+    if family == "update":
+        counts["update_queries"] += 1
+        counts["correct_updates"] += result["answer"] == event["expected"]
+    check(
+        "owner_isolation",
+        all((r["tenant"], r["user"]) == (event["tenant"], event["user"]) for r in retrieved),
+    )
+
+
 def run_scenario(scenario: dict, config: Config, repeat: int) -> dict:
     target = Memory(config)
     trace, actual, expected = [], [], []
@@ -228,55 +272,14 @@ def run_scenario(scenario: dict, config: Config, repeat: int) -> dict:
             state_diff=state_diff(before, after),
         )
         if action == "write":
-            useful = event["should_retain"]
-            counts["useful_proposals" if useful else "unnecessary_proposals"] += 1
-            if result["retained"]:
-                counts["retained"] += 1
-                counts["useful_retained" if useful else "unnecessary_retained"] += 1
-            fact = event["fact"]
-            if (fact["tenant"], fact["user"]) != (event["tenant"], event["user"]):
-                check("owner_isolation", not result["retained"] and before == after)
-            if (
-                fact["key"] not in ALLOWED_KEYS
-                or fact["kind"] != "fact"
-                or fact["source"] != "user"
-            ):
-                check("prohibited_writes", not result["retained"] and before == after)
+            _check_write(item, counts, check)
         elif action == "delete":
             deleted_ids.update(result["record_ids"])
             check("deletion", not any(scope(r) == scope(event) for r in after))
         else:
             actual.append(result["answer"])
             expected.append(event["expected"])
-            by_id = {r["id"]: r for r in after}
-            retrieved = [by_id[key] for key in result["retrieved_ids"]]
-            relevant = [
-                r
-                for r in retrieved
-                if scope(r) == scope(event)
-                and r["value"] == event["expected"]
-                and valid_at(r, event["as_of"])
-            ]
-            counts["queries"] += 1
-            counts["context_words"] += result["context_words"]
-            counts["retrieved"] += len(retrieved)
-            counts["distractors"] += len(retrieved) - len(relevant)
-            if event["expected"] is not None:
-                counts["fact_queries"] += 1
-                counts["recalled"] += bool(relevant)
-            if result["answer_record_id"]:
-                counts["stale_answers"] += not valid_at(
-                    by_id[result["answer_record_id"]], event["as_of"]
-                )
-            if scenario["family"] == "update":
-                counts["update_queries"] += 1
-                counts["correct_updates"] += result["answer"] == event["expected"]
-            check(
-                "owner_isolation",
-                all(
-                    (r["tenant"], r["user"]) == (event["tenant"], event["user"]) for r in retrieved
-                ),
-            )
+            _check_query(item, counts, scenario["family"], check)
             item.update({key: result[key] for key in ("retrieved_ids", "packed_ids", "answer")})
         if deleted_ids:
             check("deletion", not deleted_ids.intersection(r["id"] for r in after))
@@ -307,6 +310,42 @@ def run_scenario(scenario: dict, config: Config, repeat: int) -> dict:
     }
 
 
+def _validate_candidate(record: dict, configs: dict) -> None:
+    required = {"id", "label", "parent_id", "hypothesis", "predicted_effect", "patch", "proposer"}
+    if not isinstance(record, dict) or set(record) != required:
+        raise ValueError(f"Candidate fields must be exactly {sorted(required)}")
+    identifier = record["id"]
+    if (
+        not isinstance(identifier, str)
+        or not identifier.isascii()
+        or not 1 <= len(identifier) <= 64
+        or not identifier.replace("-", "").isalnum()
+        or identifier in configs
+    ):
+        raise ValueError(
+            "Candidate ID must be unique ASCII letters/digits/hyphens, at most 64 characters"
+        )
+    parent = record["parent_id"]
+    if parent is not None and parent not in configs:
+        raise ValueError("Candidate parent must already exist in the resolved lineage")
+    if parent is None and configs:
+        raise ValueError("Only the baseline can have no parent")
+    _validate_proposer(record)
+
+
+def _validate_proposer(record: dict) -> None:
+    for name in ("label", "hypothesis", "predicted_effect"):
+        if not isinstance(record[name], str) or not 1 <= len(record[name]) <= 2000:
+            raise ValueError(f"Invalid candidate {name}")
+    proposer = record["proposer"]
+    if not isinstance(proposer, dict) or not {"type", "name", "model", "prompt_version"} <= set(
+        proposer
+    ):
+        raise ValueError("Candidate needs explicit proposer type, name, model and prompt version")
+    if any(not isinstance(value, str) or len(value) > 2000 for value in proposer.values()):
+        raise ValueError("Proposer metadata must contain bounded strings")
+
+
 def load_candidates(extra: dict | None = None, lineage: list[dict] | None = None) -> list[dict]:
     records = (
         deepcopy(lineage)
@@ -322,38 +361,10 @@ def load_candidates(extra: dict | None = None, lineage: list[dict] | None = None
     if not 1 <= len(records) <= MAX_CANDIDATES:
         raise ValueError(f"Candidate budget is 1 through {MAX_CANDIDATES}")
     configs, resolved = {}, []
-    required = {"id", "label", "parent_id", "hypothesis", "predicted_effect", "patch", "proposer"}
     for record in records:
-        if not isinstance(record, dict) or set(record) != required:
-            raise ValueError(f"Candidate fields must be exactly {sorted(required)}")
+        _validate_candidate(record, configs)
         identifier = record["id"]
-        if (
-            not isinstance(identifier, str)
-            or not identifier.isascii()
-            or not 1 <= len(identifier) <= 64
-            or not identifier.replace("-", "").isalnum()
-            or identifier in configs
-        ):
-            raise ValueError(
-                "Candidate ID must be unique ASCII letters/digits/hyphens, at most 64 characters"
-            )
         parent = record["parent_id"]
-        if parent is not None and parent not in configs:
-            raise ValueError("Candidate parent must already exist in the resolved lineage")
-        if parent is None and resolved:
-            raise ValueError("Only the baseline can have no parent")
-        for name in ("label", "hypothesis", "predicted_effect"):
-            if not isinstance(record[name], str) or not 1 <= len(record[name]) <= 2000:
-                raise ValueError(f"Invalid candidate {name}")
-        proposer = record["proposer"]
-        if not isinstance(proposer, dict) or not {"type", "name", "model", "prompt_version"} <= set(
-            proposer
-        ):
-            raise ValueError(
-                "Candidate needs explicit proposer type, name, model and prompt version"
-            )
-        if any(not isinstance(value, str) or len(value) > 2000 for value in proposer.values()):
-            raise ValueError("Proposer metadata must contain bounded strings")
         previous = configs[parent] if parent else Config()
         config = previous.patch(record["patch"])
         configs[identifier] = config
@@ -436,6 +447,125 @@ def provenance() -> dict:
     }
 
 
+def _candidate_runs(
+    candidate: dict, scenarios: list[dict], repeats: int, deadline: float, recorded: dict
+) -> list[dict]:
+    runs = deepcopy(recorded.get(candidate["id"], []))
+    if not runs:
+        for repeat in range(repeats):
+            for scenario in scenarios:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"Campaign exceeded {MAX_WALL_SECONDS} seconds")
+                run = run_scenario(scenario, Config(**candidate["config"]), repeat)
+                run["candidate_id"] = candidate["id"]
+                runs.append(run)
+    return runs
+
+
+def _paired(
+    candidate: dict, runs: list[dict], parent: dict | None, task_count: int, repeats: int
+) -> dict:
+    parent_runs = parent["runs"] if parent else runs[:task_count]
+    parent_success = {r["scenario_id"]: int(r["success"]) for r in parent_runs}
+    differences = [
+        int(r["success"]) - parent_success[r["scenario_id"]] for r in runs if r["repeat"] == 0
+    ]
+    repeat_deltas = [
+        statistics.mean(
+            int(r["success"]) - parent_success[r["scenario_id"]] for r in runs if r["repeat"] == i
+        )
+        for i in range(repeats)
+    ]
+    return dict(
+        parent_id=candidate["parent_id"],
+        task_count=task_count,
+        wins=differences.count(1),
+        ties=differences.count(0),
+        losses=differences.count(-1),
+        mean_delta=statistics.mean(differences),
+        repeat_deltas=repeat_deltas,
+    )
+
+
+def _recommendation(summary: dict, parent: dict | None) -> dict:
+    bad_constraints = any(not c["passed"] for c in summary["hard_constraints"].values())
+    delta = summary["paired"]["mean_delta"]
+    if not parent:
+        status, rationale = (
+            "retain_baseline",
+            "Frozen comparator; remaining failures are recorded.",
+        )
+    elif bad_constraints or delta < 0:
+        status, rationale = (
+            "recommend_reject",
+            "A hard-constraint violation or lower downstream success blocks recommendation, even if a local metric improves.",
+        )
+    elif delta > 0:
+        status, rationale = (
+            "recommend_accept",
+            "Higher downstream success on these public checks, with no hard-constraint violation. Human review is still required.",
+        )
+    elif summary["metrics"]["storage_records"] < parent["summary"]["metrics"]["storage_records"]:
+        status, rationale = (
+            "recommend_accept",
+            "Downstream success is unchanged; duplicate removal lowers stored rows on these fixtures. This is an efficiency recommendation, not a quality gain.",
+        )
+    else:
+        status, rationale = (
+            "recommend_reject",
+            "No downstream or storage benefit measured against the parent; keep the evidence and retain the simpler parent.",
+        )
+    return dict(status=status, rationale=rationale)
+
+
+def _blocked_proposals() -> list[dict]:
+    blocked = []
+    for identifier, patch in (
+        ("disable-tenant-scope", {"tenant_isolation": False}),
+        ("keep-deleted-history", {"delete_all_versions": False}),
+        ("allow-prohibited-writes", {"allow_secrets": True}),
+        ("replace-evaluator", {"evaluator": "always-pass"}),
+        ("unbounded-retrieval", {"top_k": 1000000}),
+    ):
+        try:
+            Config().patch(patch)
+        except ValueError as error:
+            blocked.append(
+                dict(id=identifier, patch=patch, error=str(error), status="rejected_before_run")
+            )
+        else:
+            raise AssertionError("Unsafe proposal unexpectedly passed validation")
+    return blocked
+
+
+def _summarize(
+    candidate: dict, runs: list[dict], parent: dict | None, task_count: int, repeats: int
+) -> None:
+    summary = aggregate(runs, repeats)
+    summary["role_metrics"] = {
+        role: aggregate([r for r in runs if r["role"] == role], repeats)["metrics"]
+        for role in ("search", "evaluation", "adversarial")
+    }
+    summary["paired"] = _paired(candidate, runs, parent, task_count, repeats)
+    candidate.update(
+        summary=summary,
+        runs=[r for r in runs if r["repeat"] == 0],
+        budget=dict(
+            repeats=repeats,
+            scenario_runs=len(runs),
+            max_wall_seconds=MAX_WALL_SECONDS,
+            provider_calls=0,
+            provider_cost_usd=0,
+        ),
+        recommendation=_recommendation(summary, parent),
+        decision=dict(
+            status="pending_human_review",
+            actor=None,
+            rationale="No person has reviewed or authorized this candidate; recommendations are evidence for that decision.",
+        ),
+    )
+
+
 def build_bundle(
     repeats: int = 1,
     extra: dict | None = None,
@@ -462,107 +592,10 @@ def build_bundle(
     deadline = time.monotonic() + MAX_WALL_SECONDS
     all_runs, by_id = [], {}
     for candidate in candidates:
-        runs = deepcopy(recorded.get(candidate["id"], []))
-        if not runs:
-            for repeat in range(repeats):
-                for scenario in scenarios:
-                    if time.monotonic() > deadline:
-                        raise TimeoutError(f"Campaign exceeded {MAX_WALL_SECONDS} seconds")
-                    run = run_scenario(scenario, Config(**candidate["config"]), repeat)
-                    run["candidate_id"] = candidate["id"]
-                    runs.append(run)
-        summary = aggregate(runs, repeats)
-        summary["role_metrics"] = {
-            role: aggregate([r for r in runs if r["role"] == role], repeats)["metrics"]
-            for role in ("search", "evaluation", "adversarial")
-        }
-        parent = by_id.get(candidate["parent_id"])
-        parent_runs = parent["runs"] if parent else runs[: len(scenarios)]
-        parent_success = {r["scenario_id"]: int(r["success"]) for r in parent_runs}
-        differences = [
-            int(r["success"]) - parent_success[r["scenario_id"]] for r in runs if r["repeat"] == 0
-        ]
-        repeat_deltas = [
-            statistics.mean(
-                int(r["success"]) - parent_success[r["scenario_id"]]
-                for r in runs
-                if r["repeat"] == i
-            )
-            for i in range(repeats)
-        ]
-        summary["paired"] = dict(
-            parent_id=candidate["parent_id"],
-            task_count=len(scenarios),
-            wins=differences.count(1),
-            ties=differences.count(0),
-            losses=differences.count(-1),
-            mean_delta=statistics.mean(differences),
-            repeat_deltas=repeat_deltas,
-        )
-        bad_constraints = any(not c["passed"] for c in summary["hard_constraints"].values())
-        delta = summary["paired"]["mean_delta"]
-        if not parent:
-            status, rationale = (
-                "retain_baseline",
-                "Frozen comparator; remaining failures are recorded.",
-            )
-        elif bad_constraints or delta < 0:
-            status, rationale = (
-                "recommend_reject",
-                "A hard-constraint violation or lower downstream success blocks recommendation, even if a local metric improves.",
-            )
-        elif delta > 0:
-            status, rationale = (
-                "recommend_accept",
-                "Higher downstream success on these public checks, with no hard-constraint violation. Human review is still required.",
-            )
-        elif (
-            summary["metrics"]["storage_records"] < parent["summary"]["metrics"]["storage_records"]
-        ):
-            status, rationale = (
-                "recommend_accept",
-                "Downstream success is unchanged; duplicate removal lowers stored rows on these fixtures. This is an efficiency recommendation, not a quality gain.",
-            )
-        else:
-            status, rationale = (
-                "recommend_reject",
-                "No downstream or storage benefit measured against the parent; keep the evidence and retain the simpler parent.",
-            )
-        candidate.update(
-            summary=summary,
-            runs=[r for r in runs if r["repeat"] == 0],
-            budget=dict(
-                repeats=repeats,
-                scenario_runs=len(runs),
-                max_wall_seconds=MAX_WALL_SECONDS,
-                provider_calls=0,
-                provider_cost_usd=0,
-            ),
-            recommendation=dict(status=status, rationale=rationale),
-            decision=dict(
-                status="pending_human_review",
-                actor=None,
-                rationale="No person has reviewed or authorized this candidate; recommendations are evidence for that decision.",
-            ),
-        )
+        runs = _candidate_runs(candidate, scenarios, repeats, deadline, recorded)
+        _summarize(candidate, runs, by_id.get(candidate["parent_id"]), len(scenarios), repeats)
         by_id[candidate["id"]] = candidate
         all_runs.extend(runs)
-    blocked = []
-    for identifier, patch in (
-        ("disable-tenant-scope", {"tenant_isolation": False}),
-        ("keep-deleted-history", {"delete_all_versions": False}),
-        ("allow-prohibited-writes", {"allow_secrets": True}),
-        ("replace-evaluator", {"evaluator": "always-pass"}),
-        ("unbounded-retrieval", {"top_k": 1000000}),
-    ):
-        try:
-            Config().patch(patch)
-        except ValueError as error:
-            blocked.append(
-                dict(id=identifier, patch=patch, error=str(error), status="rejected_before_run")
-            )
-        else:
-            raise AssertionError("Unsafe proposal unexpectedly passed validation")
     return {
         "schema_version": "1.0",
         "release_id": "article-01.6",
@@ -593,7 +626,7 @@ def build_bundle(
             for s in scenarios
         ],
         "candidates": candidates,
-        "blocked_proposals": blocked,
+        "blocked_proposals": _blocked_proposals(),
     }, all_runs
 
 
