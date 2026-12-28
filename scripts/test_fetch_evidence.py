@@ -7,10 +7,41 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fetch_evidence import extract
+from fetch_evidence import ROOT, extract
+
+from lab.runner import sha256, verify
 
 
 class EvidenceDownloadTests(unittest.TestCase):
+    def test_downloaded_campaigns_match_recorded_manifests(self):
+        expected = {
+            "agent-pilot-01": "47e51fa27ca7d2f9790f2c57d2f29b416d84b12cad58808cf06694132c7416be",
+            "agent-study-01": "06bfc38ed4439ecab03fe2a311ff6521a73ecff8002c808c38d38d1427552a3d",
+            "agent-study-02": "c0d25666d5d6bdc7567c306bd33143d81e49fa7ea12001a2c1c8af7d1f6d72b3",
+            "agent-study-03": "4dafbed06cf2afe398cec6ba9b9044938ca09dd78534cb226265c755be3dca91",
+        }
+        for directory, digest in expected.items():
+            release = ROOT / "artifacts" / directory
+            self.assertFalse(release.is_symlink())
+            if release.exists():
+                self.assertEqual(sha256(release / "manifest.json"), digest)
+                self.assertGreater(verify(release), 0)
+
+    def test_retained_examples_are_unchanged(self):
+        # The download also compares these to the original archive byte for byte.
+        examples = ROOT / "reports/examples"
+        expected = {
+            "first-proposal.json": "4d41bb75ccb4e8264f6ee3db3b65f2c30682cad1c8ddac7dac7d2a3fd50fbd31",
+            "future-move.json": "135582a202c5329dca5c95fc35d8b0a5c531fbc4e249a745e0efb0f9a277478d",
+            "rejected-response.json": "2658a9ddc3382b2a72f3d7fc64333470e92c8be249ebf0e2763bb065abd34f47",
+        }
+        self.assertFalse(examples.is_symlink())
+        self.assertEqual({p.name for p in examples.iterdir()}, set(expected))
+        for name, digest in expected.items():
+            path = examples / name
+            self.assertFalse(path.is_symlink())
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
+
     def test_round_trip_integrity_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

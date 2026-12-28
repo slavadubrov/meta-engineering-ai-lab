@@ -15,9 +15,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
-          version: "0.11.26"
+          version: "0.13.8"
           python-version: "3.12"
       - run: uv sync --frozen
       - run: uv run --frozen python -m unittest discover -s scripts -v
@@ -30,10 +31,10 @@ jobs:
       - run: uv run --frozen python -m lab verify artifacts/article-01.3
       - run: uv run --frozen python -m lab verify artifacts/article-01.4
       - run: uv run --frozen python -m lab verify artifacts/article-01.5
-      - run: uv run --frozen python -m lab verify artifacts/article-01.6 --source
       - run: uv run --frozen python -m lab verify artifacts/agent-study-01
       - run: uv run --frozen python -m lab verify artifacts/agent-study-02
-      - run: uv run --frozen python -m lab verify artifacts/agent-study-03 --source
+      - run: make verify-recorded
+      - run: make baseline
       - run: uv run --frozen python -m lab site --output site
       - run: node --check web/app.js
       - run: node --check web/campaign.js

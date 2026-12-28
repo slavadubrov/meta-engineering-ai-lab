@@ -196,10 +196,13 @@ uv run --frozen python -m unittest discover -s tests -v
 uv run --frozen python -m unittest discover -s scripts -v
 uv run --frozen ruff check lab tests scripts
 uv run --frozen ruff format --check lab tests scripts
-uv run --frozen python -m lab verify artifacts/agent-study-03 --source
-uv run --frozen python -m lab verify artifacts/article-01.6 --source
+make verify-recorded
+make baseline
+uv run --locked python -m lab verify artifacts/current-baseline --source
 node --check web/campaign.js
 ```
+
+On the current branch, `make verify-recorded` needs the downloaded evidence and Git history through `6cdea22`. It checks both inventories with the current verifier, then compares their recorded source hashes to that revision in a temporary directory. The current source differs from the recorded study. Use `make baseline` for a new deterministic release without model calls. Set `BASELINE=artifacts/another-baseline` to choose another output directory. The command refuses to overwrite an existing release.
 
 Tests use scripted transport to check the real iteration controller without provider calls. They cover feedback, failed-reference validation, parent selection, a regressing change, budget exhaustion, provider errors, strict schema requirements, cost accounting, and memory record validation, unchanged state after rejected writes, temporal conflicts, isolation, and deletion.
 

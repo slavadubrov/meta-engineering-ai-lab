@@ -119,6 +119,27 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(result["campaigns"][0]["iterations"][0]["status"], "invalid_proposal")
             self.assertEqual(result["campaigns"][0]["iterations"][1]["status"], "evaluated")
 
+    def test_failed_export_preserves_last_verified_release(self):
+        client = ScriptedClient([decision({"time_aware": True})])
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / "failed"
+            with mock_patch("lab.campaign.verify", side_effect=ValueError("Invalid export")):
+                result = run_campaigns(output, 1, 1, client=client)
+            campaign = result["campaigns"][0]
+            self.assertEqual(campaign["status"], "evaluation_error")
+            self.assertEqual(campaign["final_release"], "campaign-01/baseline")
+            self.assertTrue((output / campaign["final_release"] / "manifest.json").is_file())
+
+    def test_invalid_budget_is_rejected_before_creating_a_campaign(self):
+        client = ScriptedClient([])
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / "invalid"
+            for value in (True, None, "1", float("inf"), float("nan"), 0, 3):
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Budget"):
+                    run_campaigns(output, budget_usd=value, client=client)
+            self.assertFalse(output.exists())
+            self.assertEqual(client.requests, [])
+
     def test_budget_and_errors_are_recorded_without_silent_retries(self):
         with tempfile.TemporaryDirectory() as d:
             client = ScriptedClient([RuntimeError("never serialize a secret")])
