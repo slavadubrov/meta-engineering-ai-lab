@@ -1,4 +1,4 @@
-"""Packaging checks kept outside the frozen evaluator's tests/*.py source inventory."""
+"""Tests of the download. A release records the hashes of tests/*.py, so they are not there."""
 
 import hashlib
 import io
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fetch_evidence import ROOT, extract
 
-from lab.runner import sha256, verify
+from lab.release import sha256, verify
 
 
 class EvidenceDownloadTests(unittest.TestCase):

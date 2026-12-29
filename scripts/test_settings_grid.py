@@ -1,4 +1,4 @@
-"""Settings-grid checks kept outside the frozen evaluator's tests/*.py source inventory."""
+"""Tests of the settings grid. A release records the hashes of tests/*.py, so they are not there."""
 
 import json
 import unittest
@@ -25,9 +25,9 @@ class SettingsGridTests(unittest.TestCase):
 
     def test_single_settings_match_recorded_campaign_steps(self):
         passed = {row["label"]: row["passed"] for row in self.report["single_settings"]}
-        self.assertEqual(passed["Baseline"], 13)
+        self.assertEqual(passed["Original settings"], 13)
         self.assertEqual(passed["Both filters"], 19)
-        self.assertEqual(passed["Agent's final configuration"], 20)
+        self.assertEqual(passed["The model's final settings"], 20)
 
 
 if __name__ == "__main__":

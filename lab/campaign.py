@@ -5,6 +5,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from . import ROOT
 from .agent import (
     MODEL,
     PRICING_SOURCE,
@@ -15,7 +16,8 @@ from .agent import (
     usage_cost,
     validate_proposal,
 )
-from .runner import ROOT, build_bundle, dump, export, provenance, read_json, sha256, verify
+from .release import dump, export, provenance, read_json, sha256, verify
+from .runner import build_bundle
 
 
 def feedback(candidate: dict) -> dict:
