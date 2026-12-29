@@ -1,20 +1,13 @@
-# The deterministic memory component
+# The memory tool in detail
 
-This page explains the inner tool only. The [main README](../README.md) follows the outer LLM agent and its real campaigns.
+This page explains the tool whose settings the model changes: what goes in, what it stores, how it
+answers a question, and what the tests measure. The [README](../README.md) describes the campaigns.
+The [article](https://slavadubrov.com/blog/2026/09/12/from-traces-to-better-memory/) explains the
+improvement process around them.
 
-Why does a memory system answer **Paris** when the user still lives in **Berlin**?
-This small Python experiment reproduces that mistake, changes the memory rules,
-and checks whether the fix helps across 20 scenarios. A browser page lets you
-compare the saved answers and inspect how each answer was produced.
-
-This is the component the outer agent improves. Here we inspect four prepared
-configurations to understand what its settings do. These comparisons use ordinary
-Python rules and need no API key; the main README shows the LLM choosing its own
-changes and receiving feedback.
-
-[Source on GitHub](https://github.com/slavadubrov/meta-engineering-ai-lab) ·
-[Run locally](#run-it) · [Deployment guide](../DEPLOYMENT.md).
-This is the first target in **Meta-Engineering AI Systems**. The [companion article](https://slavadubrov.com/blog/2026/09/12/from-traces-to-better-memory/) introduces the closed-loop improvement process around it.
+The example: the tool answers **Paris** while the user still lives in **Berlin**. Four prepared
+configurations show what the settings do to this story and to 19 others. They are plain Python rules
+and need no API key. A [browser page](#run-it) shows the saved answers and how each one was produced.
 
 ## Start with the city example
 
@@ -220,9 +213,9 @@ pass through the suite, compared with its parent's 37, but also admits four unne
 It fixes one scenario and breaks four: success falls from 19/20 to 16/20.
 **Keeping more useful facts does not necessarily produce better answers.**
 
-Codex authored the original candidates during development with access to all
-scenarios. Running this repository replays those configurations; it does not
-ask a model to invent new ones.
+A coding assistant (Codex) wrote these candidates during development and could
+read all scenarios. `make baseline` tests them again; it does not ask a model
+for new ones.
 
 ### Two JSON files with different jobs
 
@@ -249,7 +242,7 @@ run sizes are allowed**. Its larger numbers are maximum limits:
 | Configurations, counting the baseline | 4 | 8 |
 | Scenarios per configuration | 20 | 64 |
 | Events per scenario | Varies; `future-move` has 4 | 64 |
-| Repeats per scenario | 3 | 5 |
+| Repeats per scenario | 1 | 5 |
 
 There are no four hidden candidates. The limit of eight leaves room to evaluate
 additional configurations, including their earlier parents. The runner also
@@ -304,35 +297,26 @@ candidate’s `summary.counts`.
 
 ## Run it
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
+After the setup in the [README](../README.md#run-it), test the four configurations:
 
 ```sh
-git clone --branch v0.2.3 --depth 1 https://github.com/slavadubrov/meta-engineering-ai-lab.git
-cd meta-engineering-ai-lab
-uv run --frozen python -m lab run
+make baseline
 ```
 
-The command runs the baseline plus three candidates, each on 20 independent
-synthetic scenarios once. It creates a new `artifacts/local-<timestamp>/`
-directory containing a complete report, metrics, traces, state diffs, input
-snapshots, and a SHA-256 manifest. It never overwrites another run.
+This takes less than a second and needs no network. Each of the 20 scenarios runs once for each
+configuration. `artifacts/current-baseline/` then holds a report (`report.html`), the metrics, every
+step, every change of the stored records, copies of the inputs, and the hash of each file. The command
+never overwrites a folder. `make baseline BASELINE=artifacts/another-name` writes to a new one.
 
-Python 3.12+ is required; uv can provision the interpreter. The first setup
-downloads the pinned Ruff development tool. After setup, the experiment itself
-uses only the standard library and performs no network calls. To omit developer
-tools, use `uv run --frozen --no-dev python -m lab run`.
-
-Open the **saved experiment** in the browser. Download the evidence once; it can coexist with your fresh local runs in `artifacts/`. Skip the download if the recordings are already present:
+The browser page shows a recorded run of the same four configurations. Download it once:
 
 ```sh
-uv run --frozen python scripts/fetch_evidence.py
-uv run --frozen python -m lab serve
+make evidence
+make view
 ```
 
-Visit [http://127.0.0.1:8000/web/memory.html](http://127.0.0.1:8000/web/memory.html). It serves on
-loopback only. The explorer initially uses `artifacts/article-01.6/`, the evidence explained above. Fresh runs keep their own directories; open
-their `report.html` through the same server to inspect their results. Stop the
-server with Ctrl+C.
+Open <http://127.0.0.1:8075/web/memory.html>. The server accepts connections only from your computer.
+Stop it with Ctrl-C.
 
 ### What to do on the page
 
@@ -347,138 +331,97 @@ server with Ctrl+C.
    table compares this candidate with its parent, Scoped history.
 
 The selectors only switch between **saved results**. They do not edit memory,
-run Python, or call a model. To produce a new experiment, use `lab run` or the
-candidate workflow below. The browser is plain HTML, CSS, and JavaScript, with
+run Python, or call a model. To produce a new experiment, use the workflow below. The browser is plain HTML, CSS, and JavaScript, with
 no frontend build step or runtime application server.
 
 ## Run the improvement loop
 
-To try an additional configuration, first export the baseline settings and its
-failed tests from the `search` group. This group supplies the examples a proposer
-can inspect; all three groups (`search`, `evaluation`, `adversarial`) are public:
+You can do by hand what the model does in a campaign: read failed tests, write a change, test it.
+
+**1. Get the failed tests.**
 
 ```sh
-uv run --frozen python -m lab packet \
-  --release artifacts/article-01.6 --output proposal-packet.json
+make baseline
+uv run --locked python -m lab packet --output artifacts/proposal-packet.json
 ```
 
-The packet is a JSON file containing the baseline settings, allowed changes,
-source-file hashes, and the inputs and answers from failed tests. The command
-only exports data; it does not contact an AI provider. You can give the file to a
-coding assistant and ask for a new configuration record in the format shown in
-`experiments/candidates.json`, including an accurate record of who proposed it.
+The file holds the original settings, the allowed changes, and every event of the failed scenarios in
+the group `search`. It leaves out the failures in the groups `evaluation` and `adversarial`, although
+all three groups are public. The command sends nothing to a model. You can give the file to a coding
+assistant and ask for a change in the format of
+[`experiments/candidates.json`](../experiments/candidates.json).
 
-For a fully local demonstration, two deterministic diagnosis rules inspect the
-wrong-answer record: wrong entity enables entity filtering; invalid date enables
-temporal filtering. They generate a new candidate from the actual trace:
+**2. Write a change.** Two fixed rules can also write it:
 
 ```sh
-uv run --frozen python -m lab propose \
-  --release artifacts/article-01.6 --output diagnosed-candidate.json
-uv run --frozen python -m lab evaluate \
-  --release artifacts/article-01.6 --candidate diagnosed-candidate.json
+uv run --locked python -m lab propose --output artifacts/diagnosed-candidate.json
 ```
 
-These commands add a fifth configuration, `diagnosed-history`, to the original
-four. The new batch runs 5 × 20 = 100 scenario-runs. For the supplied
-failures, the helper enables the same filters as Scoped history; it demonstrates
-how a proposed change reaches evaluation, not a newly discovered strategy.
+If a record about another subject gave a wrong answer, the first rule switches on the subject filter.
+If the record was not valid on the date of the question, the second rule switches on the date filter.
+Both apply here, so the change is the same as Scoped history.
 
-This is a working failure → diagnosis → candidate → evaluation loop. The
-diagnoser is explicitly **rule based**, not an LLM researcher. `evaluate` also
-accepts other valid patches within the same surface. It evaluates the supplied
-candidate alongside the original lineage and records its manifest in the new
-release. For the next generation, export a packet with `--release` pointing to
-that new directory and `--parent` naming the new candidate. Pass the same release
-to `evaluate --release` when testing its child. The evaluator imports the frozen
-lineage, preserves each ancestor's proposer record, and records the parent
-manifest hash. Source, fixture, contract, and lockfile hashes must match before
-the lineage can be extended; changed code or data require a new baseline.
-The whole batch may contain at most eight configurations, counting the baseline
-and earlier configurations as well as new proposals. Output files
-are created exclusively; choose a new path to repeat an export.
-
-The settings a candidate may change are `min_confidence`, `filter_entity`,
-`time_aware`, `deduplicate`, and `top_k`. Their types and ranges are checked
-before execution. Unknown fields, non-finite thresholds, out-of-budget runs,
-and attempts to disable owner isolation, deletion, or prohibited-write rules
-are rejected. `experiments/contract.json` documents the boundary. Each scenario
-starts with new in-memory state; no candidate source code is loaded or executed.
-
-When **you** have reviewed a candidate, this optional command records your
-decision separately from the frozen evidence:
+**3. Test it.**
 
 ```sh
-uv run --frozen python -m lab decision \
-  --release artifacts/article-01.6 --candidate scoped-history \
-  --verdict accept --reviewer "Your name" --reason "Your evidence-based rationale"
+uv run --locked python -m lab evaluate --candidate artifacts/diagnosed-candidate.json
 ```
 
-Use `--verdict reject` for rejection. These are explicit operator declarations,
-not independently authenticated identities. The command only appends a review
-record under `decisions/`; it never deploys, changes the running target, or
-rewrites the original bundle. The browser displays the saved recommendation and pending review status; it
-does not record a decision.
+A new folder `artifacts/local-<time>/` holds the results of the new configuration next to the four
+prepared ones: 5 × 20 = 100 scenario runs.
+
+To continue from this result, pass the new folder to `packet`, `propose` and `evaluate` with
+`--release`. `--parent` names the configuration that `packet` and `propose` read; in a file that you
+write, `parent_id` names it. One chain holds at most eight configurations, with the baseline.
+
+Without `--release`, the three commands use `artifacts/current-baseline/`. The folder must come from the
+present code and the present scenarios. So the recordings from `make evidence` do not work here, and
+after a change of the code you need a new baseline.
+
+A change may contain `min_confidence`, `filter_entity`, `time_aware`, `deduplicate` and `top_k`. Python
+checks their types and limits before it runs a test. It rejects unknown fields, for example an attempt
+to switch off the separation of users. [`experiments/contract.json`](../experiments/contract.json)
+lists the limits.
+
+**4. Record your decision,** if you want to keep it:
+
+```sh
+uv run --locked python -m lab decision \
+  --release artifacts/current-baseline --candidate scoped-history \
+  --verdict accept --reviewer "Your name" --reason "Your reason"
+```
+
+The other verdict is `reject`. The command writes a file into `decisions/`. It changes no settings and
+no results, and it does not check who you are.
 
 ## Verify it
 
 ```sh
-uv run --frozen python -m unittest discover -s tests -v
-uv run --frozen ruff check lab tests
-uv run --frozen ruff format --check lab tests
-uv run --frozen python -m lab verify artifacts/article-01.6 --source
+make check              # Ruff, Pyrefly, Skylos and the tests
+make verify-recorded    # the recordings; needs `make evidence` and the complete Git history
 ```
 
-Tests cover the observed positive/neutral/regressing outcomes, owner isolation,
-deletion and fresh consent, prohibited writes, canonical dates and validity
-boundaries, proposal validation and run limits, repeat consistency, frozen-file
-integrity, and trace-driven candidate generation. The suite also checks two
-generations through the CLI, feedback export at the eight-candidate budget,
-source drift, and rejection of a null candidate before output creation.
-`verify` checks the artifact
-inventory and content hashes; `--source` also compares the current Python,
-fixtures, manifests, and lockfile to recorded source hashes. Hashes detect
-accidental changes relative to the manifest; they are not a digital signature
-against someone who can replace both data and manifest.
+The tests cover better, equal and worse candidates, the separation of users, deletion and a new
+consent after it, forbidden writes, dates, invalid proposals, the limits of a run, and changed files.
+They also run two generations of candidates through the command line.
+
+`python -m lab verify FOLDER` compares the files of a release with its manifest. With `--source` it
+also compares the Python files, the scenarios and the lock file with the hashes from the time of the
+run. The code has changed since the recordings, so `--source` fails for them.
+`make verify-recorded` makes this comparison in a copy of the original commit. The hashes show an
+accidental change. They do not protect against someone who replaces both a file and the manifest.
 
 Optional browser smoke coverage lives in `web/smoke.mjs`. Install its test-only
-dependency in this directory, keep the local server running, then run:
+dependency in the main folder, keep `make view` running, then run:
 
 ```sh
 npm install --no-save --package-lock=false puppeteer
-node web/smoke.mjs http://127.0.0.1:8000/web/memory.html
+node web/smoke.mjs http://127.0.0.1:8075/web/memory.html
 ```
 
 If using an existing Chrome installation, set `PUPPETEER_EXECUTABLE_PATH` to its
-executable. Running the actual frontend needs no npm dependency. See
-[deployment instructions](../DEPLOYMENT.md) for exact static paths.
-
-The preserved `article-01.1` evidence predates this standalone repository;
-its Git metadata identifies the original staging checkout. `article-01.2`
-preserves the earlier three-run experiment. The current `article-01.6` evidence
-runs each story once per configuration. Each
-manifest records the exact source files and environment used for its run.
-Frozen publication-link fields describe that evidence release; they do not
-describe the current availability of the repository or companion article.
-
-Code and original documentation retain the [MIT license](../LICENSE) from the
-source project. Referenced papers and external projects retain their own terms.
-
-## Files and responsibility
-
-| Path                      | Responsibility                                                       |
-| ------------------------- | -------------------------------------------------------------------- |
-| `lab/memory.py`           | Writer, version history, immutable gates, retrieval, fixed consumer  |
-| `lab/runner.py`           | Candidate validation, isolated evaluations, metrics, evidence export |
-| `lab/__main__.py`         | CLI, trace diagnosis, proposal packets, explicit review records      |
-| `data/scenarios.json`     | Original public normalized events and expected answers               |
-| `experiments/`            | Baseline, candidate lineage, mutation and budget contract            |
-| `tests/test_lab.py`       | Runnable regression and invariant checks                             |
-| `artifacts/article-01.6/` | Downloaded measured evidence; ignored by Git              |
-| `reports/` | Compact reports, examples, and the archive checksum |
-| `scripts/fetch_evidence.py` | Download and verify the complete recordings |
-| `web/`                    | Small static presentation; no second implementation of the evaluator |
-| `docs/`                   | Research and the public artifact contract                            |
+executable. The pages themselves need no npm package.
+[deployment.md](deployment.md) explains how to put them on a web server.
 
 ## What these results do not establish
 

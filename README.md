@@ -1,219 +1,160 @@
 # Meta-Engineering AI Lab
 
-![Test a proposed change to agent memory. Recorded failure, candidate settings, decision.](docs/workflow.svg)
+An LLM reads the failed tests of a small memory tool and proposes new settings. Python tests every
+proposal on 20 stories and keeps the ones that help.
 
-With [uv](https://docs.astral.sh/uv/) and Make, run these commands from the repository root. Python 3.14 is the default.
+With the original settings, 13 of the 20 stories pass. The model reached 20 of 20 in four calls. A
+script that tries all 384 combinations finds the same settings in half a second, without a model.
+The lab is for engineers who plan such an improvement loop and want to know when it needs an LLM. It
+belongs to the article
+[Does tuning need an LLM? A memory tool and a grid search](https://slavadubrov.com/blog/2026/09/12/from-traces-to-better-memory/).
 
-```sh
-make setup
-make test
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/bath-not-berlin.dark.svg">
+  <img alt="Eight cities are stored for Ada. The question asks for the subject primary, whose city is Berlin, the oldest record. The original settings read the three newest records and answer Bath. Reading all eight records or checking the date still gives Bath. Only the check of the subject gives Berlin." src="docs/diagrams/bath-not-berlin.svg" width="840">
+</picture>
 
-Companion code for **Meta-Engineering AI Systems**, a series about closed-loop AI engineering: an agent proposes changes, experiments test them, and feedback guides the next attempt.
+## Run it
 
-An **outer LLM agent improves a memory tool**. It reads recorded failures, proposes a small configuration change, receives the Python evaluation, and chooses what to try next. The memory tool is deterministic; the agent choosing its changes uses GPT-5.6 Luna.
+You need [uv](https://docs.astral.sh/uv/) and Make, and about 200 MB of disk space. Nothing in this
+part needs an API key.
 
-Start with the failure: Ada lives in Berlin and reports a move to Paris effective next week. The memory tool returns Paris when asked where she lives today. The agent studies that trace and can change the rules for storing and retrieving facts.
-
-```text
-Run the original memory tool → give its failures to the agent
-                                      ↓
-                    SGR observations, hypothesis, patch
-                                      ↓
-                    Python validates and tests the patch
-                                      ↓
-                    Return results or rejection to the agent
-                                      ↓
-                    Next proposal, until stop or limit
-```
-
-The recorded study contains **actual saved OpenAI requests and responses**. Compact reports and selected examples are in `reports/`; complete recordings are downloaded separately with a pinned SHA-256 checksum. The browser shows that evidence without making API calls. A separate memory walkthrough explains the deterministic component in detail.
-
-[Recorded study](reports/agent-study-03.md) · [Memory-tool walkthrough](docs/memory-tool.md) · [Deployment](DEPLOYMENT.md)
-
-Read the [companion article: Meta-engineering AI systems — from traces to better memory](https://slavadubrov.com/blog/2026/09/12/from-traces-to-better-memory/). It introduces the whole improvement process before walking through this experiment.
-
-## Inspect the saved campaigns without a key
-
-```sh
-git clone --branch v0.2.3 --depth 1 https://github.com/slavadubrov/meta-engineering-ai-lab.git
+```bash
+git clone https://github.com/slavadubrov/meta-engineering-ai-lab.git
 cd meta-engineering-ai-lab
-uv sync --frozen
-uv run --frozen python scripts/fetch_evidence.py
-uv run --frozen python -m lab verify artifacts/agent-study-03 --source
-uv run --frozen python -m lab serve --port 8075
+make setup       # 79 packages
+make grid        # test all combinations of the settings
 ```
 
-The download restores 5,087 evidence files (4.1 MB compressed), including earlier attempts, into the Git-ignored `artifacts/` directory. It checks the archive checksum and refuses to replace existing recordings. It makes no model calls. If the evidence is already present, skip the download and run `lab verify` directly.
-
-Open **http://127.0.0.1:8075/web/**. Choose campaign 1, then follow its four iterations. Each shows the input, model proposal, validation or evaluation result, and whether that change became the next experimental parent. Stop the server with Ctrl-C.
-
-For the city records and four teaching configurations, open **Understand the memory tool**, or `/web/memory.html`. Its controls explore saved Python results rather than calling a model.
-
-## What happened in the recorded study?
-
-Each of three campaigns started with the same baseline and fresh agent history. The first request contained only baseline evidence; it did not include the three hand-prepared improved configurations used in the separate memory walkthrough.
-
-| Campaign | Model calls | Proposals tested | Invalid proposals | Starting success | Selected success |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 4 | 3 | 0 | 13/20 | 20/20 |
-| 2 | 4 | 3 | 0 | 13/20 | 20/20 |
-| 3 | 4 | 3 | 0 | 13/20 | 20/20 |
-
-In campaign 1:
-
-1. The agent enabled subject and date filtering. Python measured an improvement from 13/20 to 19/20 passing scenarios.
-2. The agent proposed deduplication. Answers stayed at 19/20 while mean stored records fell from 1.70 to 1.60.
-3. The agent lowered the storage-confidence threshold from 0.7 to 0.6. The remaining useful preference was retained, bringing success to 20/20 and mean storage to 1.65 records.
-4. The agent returned a stop decision because it had no further supported change to propose from the supplied evidence.
-
-All three agents chose to stop within the four-decision limit. They chose the same sequence and final settings in this study. A stop decision is not proof of a globally optimal configuration.
-
-The estimated cost of the 12 model calls was **$0.039177**, against a **$0.50** budget. This estimate uses recorded usage and the published Luna rates checked on September 11, 2026. It includes cache-write surcharges and ignores cache-read discounts; it is not an invoice. Local CPU, hardware, and development costs are separate.
-
-**20/20 is a result on these public development stories.** It does not establish production quality, unseen-task performance, or an advantage over human or classical search.
-
-## Did this search need an LLM?
-
-The campaigns show the loop working; they do not show that an LLM was needed. [`scripts/settings_grid.py`](scripts/settings_grid.py) reruns the memory tool with one setting changed at a time, then with every distinct combination. It makes no model calls and finishes in about a second:
-
-```sh
-uv run --frozen python scripts/settings_grid.py --check
-```
-
-The fixture facts have six distinct confidence scores, so six thresholds cover every write behaviour. With three on/off settings and `top_k` from 1 to 8, that is 384 configurations and 7,680 scenario runs. Sixteen pass 20/20, `top_k` never changes the result, and the best configuration under the selection rule has the same settings the agent chose. The grid uses knowledge of the fixture scores and ignores the campaigns' four-decision budget, so it is a diagnostic of this small search space, not a comparison of proposers. Results: [`reports/settings-grid.md`](reports/settings-grid.md) and [`reports/settings-grid.json`](reports/settings-grid.json).
-
-## What is a campaign, an iteration, or a scenario?
-
-- A **campaign** is one complete attempt to improve the baseline, with fresh agent history.
-- An **iteration** is one model decision: propose a change or stop. A proposal can be rejected before evaluation.
-- A **candidate** is a configuration of the same Python memory tool. Its **parent** is the configuration it changes.
-- A **scenario** is a complete test story. It starts with empty memory and contains events: `write`, `query`, or `delete`.
-- An **event** is one action. The future-move story writes Berlin, writes future Paris, asks for January 5, and asks for January 12.
-
-A new configuration runs the 20 scenarios **once**. The runner reuses verified deterministic parent evidence for comparisons. Repeating the same memory test would add no answer-quality evidence. We repeat the agent's entire campaign because its decisions can vary.
-
-## Where is the LLM, and where is it absent?
-
-| Component | What executes |
-| --- | --- |
-| Outer proposer | The LLM receives traces and feedback, then returns an SGR decision record. |
-| Proposal validation | Python checks structure, permitted settings, event references, and duplicate configurations. |
-| Memory tool | Ordinary Python stores prepared facts and selects values from records. |
-| Evaluator | Python checks expected answers, state, owner isolation, deletion, and prohibited writes. |
-| Browser | JavaScript displays saved evidence. No API key or provider call. |
-
-The memory tool does not extract facts from conversation or generate natural-language answers. The test supplies `city = Paris`, its date, owner, and other fields as JSON. The writer validates those fields, creates a versioned record in an in-memory list, and retrieves a value. See [the concrete input and storage walkthrough](docs/memory-tool.md#what-exactly-goes-into-the-program).
-
-**Confidence decides whether a proposed fact is stored.** It is a supplied test score, not a model-calibrated probability. The writer rejects scores below `min_confidence`. A `delivery = courier` proposal scored `0.4` is rejected at threshold `0.7` and stored at `0.2`. The agent's successful `0.6` threshold admits a useful preference scored `0.6` while keeping the uncertain `0.4` proposal out.
-
-## Where SGR and SGAM apply
-
-**Schema-Guided Reasoning (SGR) governs every LLM response:** observations, hypothesis, expected effect,
-action, and a bounded patch. **Schema-Guided Agent Memory (SGAM) governs the stored facts:** a typed record
-with a schema version, owner, source event, and validity dates. Python enforces
-these rules before changing memory; a schema-valid proposal alone cannot bypass
-them.
-
-For example, Paris becomes valid on January 10 and links to the Berlin record
-it replaces. A conflicting `city = Rome` for that same effective date is rejected
-without changing either record. Repeating Paris for that same date reuses it.
-Deletion removes all versions for the requested owner, subject, and property.
-The [memory walkthrough](docs/memory-tool.md#how-the-memory-schema-governs-a-write)
-shows the complete stored JSON and conflict rules.
-
-This demonstrates selected SGAM lifecycle rules in memory. It has no database,
-retention service, or migration engine. The baseline's missing subject/date
-filters are deliberate faults for the agent to repair, while ownership, schema
-validation, and conflict handling apply to every configuration.
-
-## What the agent is allowed to change
-
-| Setting | Allowed values | Meaning |
-| --- | --- | --- |
-| `min_confidence` | 0–1 | Minimum supplied score for storing a fact. |
-| `filter_entity` | Boolean | Restrict retrieval to the requested subject. |
-| `time_aware` | Boolean | Restrict retrieval to the requested validity date. |
-| `deduplicate` | Boolean | Reuse an identical active fact. |
-| `top_k` | Integer 1–8 | Maximum retrieved records before packing context. |
-
-Each proposal changes at most **two** settings. The model cannot edit source, test inputs, expected answers, scoring, data-isolation rules, budgets, or release authority. It has no filesystem, shell, browsing, or other tools. The runner, not the model, assigns candidate IDs and the current parent.
-
-Every API call requests strict Structured Outputs through the Pydantic-generated [SGR schema](lab/agent.py):
+`make grid` prints how many stories pass:
 
 ```text
-observations[] → hypothesis → predicted_effect → action → patch
+13 of 20  Original settings
+16 of 20  Subject filter only
+16 of 20  Date filter only
+13 of 20  Deduplication only
+14 of 20  min_confidence = 0.6 only
+19 of 20  Both filters
+20 of 20  The model's final settings
+
+384 configurations tested, 16 pass all 20 stories.
+The best one has the settings that the model found.
 ```
 
-Observations cite a supplied scenario and event number. `action` is `propose` or `stop`; every patch field is present, with `null` for unchanged settings. Python rejects nonexistent references, unsupported values, empty/no-op proposals, and previously tested configurations. A stop decision must have an empty effective patch.
+The recorded campaigns of the model are a separate download:
 
-The schema constrains the response shape. It does not prove the model's explanation correct. The final study had no invalid proposals. A separate preserved development study demonstrates that distinction: three schema-valid responses had invalid evidence references and were rejected. The current controller returns both the rejected output and a specific validation error to the next call; offline tests verify that feedback path.
-
-## Run a new live campaign
-
-Put this in your local `.env.local`, replacing the placeholder with your key:
-
-```dotenv
-OPENAI_API_KEY=your-key
+```bash
+make evidence    # once: 4.1 MB, 88 MB on disk
+make view        # http://127.0.0.1:8075/web/, stop it with Ctrl-C
 ```
 
-The file is ignored by Git. Do not put the key in the browser or publish it with a static site.
+Choose a campaign and one of its calls. The page shows what the model saw, what it proposed and what
+Python measured. A second page, "Understand the memory tool", shows the stored records and the
+answers for every story.
 
-```sh
-uv run --frozen --env-file .env.local python -m lab campaign \
-  --live --campaigns 3 --iterations 4 --budget-usd 0.50 \
-  --output artifacts/my-agent-study
+## How a campaign runs
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/four-calls.dark.svg">
+  <img alt="Campaign 1 as an exchange between Python and gpt-5.6-luna. 13 of 20 stories pass at the start. The model proposes the subject and date filters: 19 pass. It proposes deduplication: still 19, with fewer stored records. It proposes min_confidence 0.6: 20 pass. The fourth answer is stop. A person decides whether to adopt the settings." src="docs/diagrams/four-calls.svg" width="840">
+</picture>
+
+The other two campaigns made the same four decisions. All 12 calls cost $0.04.
+
+1. Python tests the original settings of the tool ([lab/memory.py](lab/memory.py)). A
+   [story](data/scenarios.json) is a list of events (`write`, `query`, `delete`) with the expected
+   answers. It passes if every answer is right, users stay separate, deleted facts are gone and
+   forbidden facts are not stored.
+2. The model gets the settings, the limits, all earlier results and the events of the failed stories.
+   Its answer has fixed fields: what it saw in which story and event, a hypothesis, the expected
+   effect, and a change or `stop` ([lab/agent.py](lab/agent.py)).
+3. Python checks the answer before it runs a test. The cited events must exist, the change has one or
+   two settings, and the combination must be new. If a check fails, there is no test, and the model
+   gets the error with its next request. In an earlier study, three answers cited an event that does
+   not exist ([one of them](reports/examples/rejected-response.json)).
+4. Python runs the 20 stories with the change ([lab/runner.py](lab/runner.py)). It keeps the change if
+   more stories pass, or if the same number pass with fewer stored records.
+
+A campaign ([lab/campaign.py](lab/campaign.py)) ends when the model says `stop`, after four calls, or
+when the budget cannot pay the next call. The model may change these five settings and nothing else:
+
+| Setting | Original | What it does |
+| --- | --- | --- |
+| `filter_entity` | off | reads only records about the subject of the question |
+| `time_aware` | off | reads only records that are valid on the date of the question |
+| `top_k` | 3 | sets how many records are read, from 1 to 8 |
+| `min_confidence` | 0.7 | stores a fact only if its score, from 0 to 1, is at least this high |
+| `deduplicate` | off | stores a repeated fact once |
+
+The model's answers follow
+[Schema-Guided Reasoning](https://slavadubrov.com/blog/2025/12/28/schema-guided-reasoning-vllm/), the
+stored records follow
+[Schema-Guided Agent Memory](https://slavadubrov.com/blog/2026/06/20/schema-guided-agent-memory/).
+[docs/memory-tool.md](docs/memory-tool.md) follows one story through the tool, with every stored field.
+
+## Did it need an LLM?
+
+Not for this problem. One configuration takes about a millisecond, so a script can test all of them:
+six thresholds, three switches and eight values of `top_k` make 384. The script had one advantage: it
+takes the six thresholds from the scores in the test data. [reports/settings-grid.md](reports/settings-grid.md)
+has the results.
+
+Count the combinations before you build a loop with a model. A model can help when nobody can list the
+changes. In the [Agent Harness Lab](https://github.com/slavadubrov/agent-harness-lab-public), for
+example, a coding agent rewrites a workflow.
+
+## Test your own change
+
+Write the change as a JSON file. This one reads all records, as in the second column of the first figure:
+
+```bash
+make baseline    # once: tests four prepared configurations and saves the results
+cat > artifacts/read-more.json <<'EOF'
+{
+  "id": "read-more",
+  "label": "Read all records",
+  "parent_id": "baseline",
+  "hypothesis": "The right record is stored but not read.",
+  "predicted_effect": "More stories pass.",
+  "patch": {"top_k": 8},
+  "proposer": {"type": "person", "name": "me", "model": "none", "prompt_version": "none"}
+}
+EOF
+uv run --locked python -m lab evaluate \
+  --candidate artifacts/read-more.json --output artifacts/read-more
 ```
 
-`--live` is required for provider execution. An environment key never silently turns an offline command into live execution. Defaults are three campaigns, four decisions each, and a USD 0.50 budget. Hard limits are five campaigns, four decisions per campaign, and USD 2.
+The answer is `read-more success=65.0% recommend_reject`: 13 of 20, as before. `artifacts/read-more/`
+holds a report and every step of every story. `python -m lab propose` writes such a file with two
+fixed rules. `python -m lab packet` writes failed stories and the limits to a file that you can give
+to a coding assistant.
 
-Each call uses Luna with reasoning effort `low`, at most 4,096 output tokens, a 60-second timeout, and no automatic SDK retries. The runner reserves a conservative request cost before calling. An unknown-cost failure keeps that reservation and stops the affected campaign. The transcript records errors rather than substituting a scripted proposal.
+## Run your own campaigns
 
-Read `artifacts/my-agent-study/report.md`. To view your results in the browser, export a new static folder:
+This costs money. The three recorded campaigns cost $0.04 with `gpt-5.6-luna`. Before each call Python
+reserves the highest price that the call can have, and it makes no call that exceeds the budget of
+$0.50. The code accepts at most $2 and five campaigns.
 
-```sh
-uv run --frozen python -m lab site \
-  --campaign-release artifacts/my-agent-study --output my-study-site
-python -m http.server 8076 --bind 127.0.0.1 --directory my-study-site
+```bash
+echo "OPENAI_API_KEY=your-key" > .env.local    # Git ignores this file
+make campaign OUT=artifacts/my-agent-study
 ```
 
-Open `http://127.0.0.1:8076/`. Stop the server with Ctrl-C. Output directories are created exclusively; choose a new name for another run or export.
+`artifacts/my-agent-study/report.md` lists every proposal and its result.
+[docs/deployment.md](docs/deployment.md) shows how to see your campaigns in the browser.
 
-## What is saved, and what does “selected” mean?
+## Limits
 
-Generated evidence stays outside Git. Each iteration saves the exact request (including instructions and schema), provider response, usage, timing, validation result, and completed Python evaluation. Evaluation folders contain traces, state changes, metrics, and file hashes. The root manifest covers every saved file and identifies the source used for the study.
+- All 20 stories are public, and the model reads the failed ones. There is no hidden test set, so
+  20 of 20 says nothing about other questions.
+- The tool gets finished facts with a score that a person wrote. It does not read conversations.
+- These are three campaigns with one model. Every change was kept, so they do not show how the model
+  reacts when Python rejects one.
+- The model returns settings, not code. For an agent that edits files, run the tests in a separate
+  process that the agent cannot change.
+- The code has changed since the campaigns. To follow the article step by step, use its tag `v0.2.3`.
 
-A new parent must pass every hard check and either improve complete-scenario success or preserve that score while using fewer stored records. A rejected change leaves the previous parent intact. The next request receives the proposal's outcome either way.
+## Development
 
-**Selected means selected for continued experimentation.** It does not authorize a production release. Human adoption review remains separate; the existing `lab decision` command records a review but does not deploy anything.
-
-The 20 stories are public development cases. The original `search`, `evaluation`, and `adversarial` labels organize them but provide no hidden holdout. A coding agent with independent filesystem access would need a separate sandbox; this model is restricted by the capabilities actually provided to its API call.
-
-## Verify and navigate the code
-
-```sh
-uv run --frozen python -m unittest discover -s tests -v
-uv run --frozen python -m unittest discover -s scripts -v
-uv run --frozen ruff check lab tests scripts
-uv run --frozen ruff format --check lab tests scripts
-make verify-recorded
-make baseline
-uv run --locked python -m lab verify artifacts/current-baseline --source
-node --check web/campaign.js
-```
-
-On the current branch, `make verify-recorded` needs the downloaded evidence and Git history through `6cdea22`. It checks both inventories with the current verifier, then compares their recorded source hashes to that revision in a temporary directory. The current source differs from the recorded study. Use `make baseline` for a new deterministic release without model calls. Set `BASELINE=artifacts/another-baseline` to choose another output directory. The command refuses to overwrite an existing release.
-
-Tests use scripted transport to check the real iteration controller without provider calls. They cover feedback, failed-reference validation, parent selection, a regressing change, budget exhaustion, provider errors, strict schema requirements, cost accounting, and memory record validation, unchanged state after rejected writes, temporal conflicts, isolation, and deletion.
-
-| File | Responsibility |
-| --- | --- |
-| [lab/agent.py](lab/agent.py) | SGR models, instructions, permissions, API request, and token-cost accounting. |
-| [lab/campaign.py](lab/campaign.py) | Fresh campaigns, feedback, selection, budgets, and the campaign ledger/report. |
-| [lab/memory.py](lab/memory.py) | The deterministic tool: writes, validity history, retrieval, and deletion. |
-| [lab/runner.py](lab/runner.py) | Fixed scoring, comparison, evidence export, and verification. |
-| [lab/__main__.py](lab/__main__.py) | CLI commands and static export. |
-| [web/index.html](web/index.html), [web/campaign.js](web/campaign.js) | Agent-campaign explorer. |
-| [web/memory.html](web/memory.html), [web/app.js](web/app.js) | Detailed memory-mechanics explorer. |
-
-The evidence archive also keeps earlier development runs (`agent-study-01`, `agent-study-02`, and `article-01.1` to `article-01.5`). They are records of those runs, not part of the article's results.
+`make check` runs Ruff, Pyrefly, Skylos and the tests, which call no model. `make help` lists all
+targets. The code has the [MIT license](LICENSE).

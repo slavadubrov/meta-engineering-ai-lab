@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="536" viewBox="0 0 840 536" role="img" preserveAspectRatio="xMidYMid meet" data-visual-system="byte-diagram-v2" data-theme="light" aria-labelledby="meta-bath-not-berlin-title meta-bath-not-berlin-desc" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<title id="meta-bath-not-berlin-title">Ada's city is Berlin, but the memory tool answers with the newest city it stored</title><desc id="meta-bath-not-berlin-desc">Eight stored records, newest first: Bath, Cork, Riga, Bern, Oslo, Rome and Lyon for seven projects, and Berlin for the subject primary as the oldest one. The question asks for primary. The original settings read the three newest records and answer Bath. Reading all eight records still gives Bath, because the first record that was read gives the answer. The date check still gives Bath, because all eight records are valid on January 12. Only the subject check reads the record of primary and answers Berlin.</desc>
+<style data-visual-system="byte-diagram-v2">* { animation: none !important; }</style>
+<defs><marker id="meta-bath-not-berlin-arrow-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#17211B"/></marker><marker id="meta-bath-not-berlin-arrow-fail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#F2148E"/></marker></defs>
+<rect width="840" height="536" rx="14" fill="#F7F7F4"/>
+<text x="32" y="48" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700" fill="#17211B">Ada's city is Berlin; the tool answers with the newest city it stored</text><text x="32" y="72" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#59645E">One of the 20 test stories. The question on January 12: which city is stored for “primary”?</text>
+<rect x="32" y="93" width="22" height="16" rx="4" fill="#F2F2F5" stroke="#59645E" stroke-width="1.2"/>
+<text x="62" y="106" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#17211B">records that the tool reads</text>
+<rect x="252" y="93" width="22" height="16" rx="4" fill="#F2148E" stroke="#F2148E" stroke-width="1.5"/>
+<rect x="278" y="93" width="22" height="16" rx="4" fill="#0B6B45" stroke="#0B6B45" stroke-width="1.5"/>
+<text x="308" y="106" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#17211B">the first of them gives the answer, wrong or right</text>
+<path d="M32 446H808V480H32Z" fill="#E4F3EA" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="159" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">Stored for Ada, newest first</text>
+<text x="46" y="196" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E">subject</text>
+<text x="154" y="196" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E">city</text>
+<text x="308" y="196" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">received</text>
+<path d="M32 242h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 276h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 310h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 344h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 378h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 412h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 446h290" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M42 208H312q10 0 10 10V470q0 10 -10 10H42q-10 0 -10 -10V218q0 -10 10 -10Z" fill="none" stroke="#0B6B45" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="230" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-6</text>
+<text x="154" y="230" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Bath</text>
+<text x="308" y="230" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 8</text>
+<text x="46" y="264" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-5</text>
+<text x="154" y="264" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Cork</text>
+<text x="308" y="264" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 7</text>
+<text x="46" y="298" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-4</text>
+<text x="154" y="298" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Riga</text>
+<text x="308" y="298" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 6</text>
+<text x="46" y="332" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-3</text>
+<text x="154" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Bern</text>
+<text x="308" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 5</text>
+<text x="46" y="366" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-2</text>
+<text x="154" y="366" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Oslo</text>
+<text x="308" y="366" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 4</text>
+<text x="46" y="400" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-1</text>
+<text x="154" y="400" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Rome</text>
+<text x="308" y="400" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 3</text>
+<text x="46" y="434" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#17211B">project-0</text>
+<text x="154" y="434" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">Lyon</text>
+<text x="308" y="434" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 2</text>
+<text x="46" y="468" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#17211B">primary</text>
+<text x="154" y="468" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#0B6B45">Berlin</text>
+<text x="308" y="468" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="end">Jan 1</text>
+<text x="404" y="140" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">Original</text><text x="404" y="159" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">settings</text>
+<text x="404" y="182" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">top_k = 3</text>
+<rect x="358" y="211" width="92" height="96" rx="7" fill="#F2F2F5" stroke="#59645E" stroke-width="1.2"/>
+<path d="M366 242h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M366 276h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="358" y="211" width="92" height="28" rx="7" fill="#F2148E" stroke="#F2148E" stroke-width="1.5"/>
+<text x="372" y="230" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#0C1210">Bath</text>
+<path d="M428.5 220.5l9 9M437.5 220.5l-9 9" fill="none" stroke="#0C1210" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="404" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">five records</text><text x="404" y="350" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">are not read</text>
+<text x="520" y="140" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">Read more</text><text x="520" y="159" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">records</text>
+<text x="520" y="182" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">top_k = 8</text>
+<rect x="474" y="211" width="92" height="266" rx="7" fill="#F2F2F5" stroke="#59645E" stroke-width="1.2"/>
+<path d="M482 242h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M482 276h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M482 310h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M482 378h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M482 412h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M482 446h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="474" y="211" width="92" height="28" rx="7" fill="#F2148E" stroke="#F2148E" stroke-width="1.5"/>
+<text x="488" y="230" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#0C1210">Bath</text>
+<path d="M544.5 220.5l9 9M553.5 220.5l-9 9" fill="none" stroke="#0C1210" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="520" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">all are read,</text><text x="520" y="350" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">Bath is still</text><text x="520" y="368" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">the first</text>
+<text x="636" y="140" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">Check</text><text x="636" y="159" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">the date</text>
+<text x="636" y="182" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">time_aware</text>
+<rect x="590" y="211" width="92" height="96" rx="7" fill="#F2F2F5" stroke="#59645E" stroke-width="1.2"/>
+<path d="M598 242h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M598 276h76" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="590" y="211" width="92" height="28" rx="7" fill="#F2148E" stroke="#F2148E" stroke-width="1.5"/>
+<text x="604" y="230" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#0C1210">Bath</text>
+<path d="M660.5 220.5l9 9M669.5 220.5l-9 9" fill="none" stroke="#0C1210" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="636" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">all eight are</text><text x="636" y="350" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">valid on</text><text x="636" y="368" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">January 12</text>
+<text x="752" y="140" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">Check</text><text x="752" y="159" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B" text-anchor="middle">the subject</text>
+<text x="752" y="182" font-family="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">filter_entity</text>
+<rect x="706" y="449" width="92" height="28" rx="7" fill="#0B6B45" stroke="#0B6B45" stroke-width="1.5"/>
+<text x="720" y="468" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF">Berlin</text>
+<path d="M777 463l3.2 4l5.6000000000000005 -8" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="752" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">the other seven</text><text x="752" y="350" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">belong to other</text><text x="752" y="368" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E" text-anchor="middle">subjects</text>
+<text x="32" y="514" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#59645E">The two other settings act earlier, when a fact arrives: min_confidence and deduplicate.</text>
+</svg>
