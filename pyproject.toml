@@ -1,7 +1,7 @@
 [project]
-name = "closed-loop-ai-lab"
+name = "meta-engineering-ai-lab"
 version = "0.1.0"
-description = "A reproducible, artifact-first experiment loop for synthetic agent memory"
+description = "An LLM tunes a small memory tool in a test loop; a grid search over all 384 settings finds the same answer"
 requires-python = ">=3.12"
 dependencies = ["openai==2.41.0", "pydantic==2.13.4"]
 
@@ -14,6 +14,20 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.skylos]
+exclude = [
+    # Local files that are not in Git.
+    ".env", ".env.*", ".skylos", "artifacts", "decisions", "site",
+    # Recorded requests and responses; their encrypted parts look like secrets.
+    "reports/examples",
+]
+# Pyrefly checks the types here, and there is no pre-commit file.
+ignore = ["SKY-R101", "SKY-R104"]
+
+[tool.skylos.gate]
+max_high = 0
+max_quality = 100000 # complexity and style findings are advice
 
 [tool.uv]
 exclude-newer = "7 days"

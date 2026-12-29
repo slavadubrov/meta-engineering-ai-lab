@@ -10,19 +10,15 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote
 
+from . import ROOT
 from .memory import valid_at
-from .runner import (
-    ROOT,
-    build_bundle,
-    export,
-    read_bundle,
-    read_json,
-    sha256,
-    verify,
-    verify_source,
-)
+from .release import export, read_bundle, read_json, sha256, verify, verify_source
+from .runner import build_bundle
 
-DEFAULT_RELEASE = ROOT / "artifacts/article-01.6"
+# `make baseline` creates it with the present code. A new change is compared with it.
+BASELINE_RELEASE = ROOT / "artifacts/current-baseline"
+# Part of the downloaded recordings. The page web/memory.html shows it.
+RECORDED_RELEASE = ROOT / "artifacts/article-01.6"
 
 
 def stamp() -> str:
@@ -155,8 +151,8 @@ def _parse_args() -> argparse.Namespace:
             command.add_argument(
                 "--release",
                 type=Path,
-                default=DEFAULT_RELEASE,
-                help="Verified parent release whose lineage this candidate extends",
+                default=BASELINE_RELEASE,
+                help="Release that contains the parent of the candidate (default: artifacts/current-baseline)",
             )
     command = sub.add_parser("verify", help="Verify the release file inventory and SHA-256 hashes")
     command.add_argument("release", type=Path)
@@ -169,7 +165,7 @@ def _parse_args() -> argparse.Namespace:
         command = sub.add_parser(
             name, help="Export search feedback or a rule-based candidate from actual traces"
         )
-        command.add_argument("--release", type=Path, default=DEFAULT_RELEASE)
+        command.add_argument("--release", type=Path, default=BASELINE_RELEASE)
         command.add_argument("--parent", default="baseline")
         command.add_argument("--output", type=Path, required=True)
     command = sub.add_parser(
@@ -183,7 +179,7 @@ def _parse_args() -> argparse.Namespace:
     command = sub.add_parser("serve", help="Serve the local static explorer on loopback")
     command.add_argument("--port", type=int, default=8000)
     command = sub.add_parser("site", help="Export a portable static explorer and verified evidence")
-    command.add_argument("--release", type=Path, default=DEFAULT_RELEASE)
+    command.add_argument("--release", type=Path, default=RECORDED_RELEASE)
     command.add_argument("--output", type=Path, required=True)
     command.add_argument("--campaign-release", type=Path, default=ROOT / "artifacts/agent-study-03")
     command = sub.add_parser("campaign", help="Run the live outer LLM improvement agent")

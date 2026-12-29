@@ -128,7 +128,7 @@ def request_for(context: dict) -> dict:
 
 
 def reserve_usd(request: dict) -> float:
-    # ponytail: byte count plus framing overestimates text tokens; no tokenizer needed here.
+    # The number of bytes plus 1,024 is above the number of tokens, so no tokenizer is needed.
     return (
         (len(json.dumps(request, ensure_ascii=False).encode()) + 1024) * INPUT_USD_PER_M * 1.25
         + MAX_OUTPUT_TOKENS * OUTPUT_USD_PER_M

@@ -9,10 +9,12 @@ from unittest.mock import patch as mock_patch
 
 from pydantic import ValidationError
 
+from lab import ROOT
 from lab.__main__ import export_site
 from lab.agent import Proposal, request_for, usage_cost, validate_proposal
 from lab.campaign import context_for, run_campaigns
-from lab.runner import ROOT, build_bundle, read_json, run_scenario, sha256
+from lab.release import read_json, sha256
+from lab.runner import build_bundle, run_scenario
 
 
 def decision(patch=None, action="propose"):

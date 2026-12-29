@@ -195,7 +195,7 @@ class Memory:
             if count + size <= CONTEXT_WORD_BUDGET:
                 packed.append(record)
                 count += size
-        # ponytail: frozen first-match consumer; replace with a pinned model for stochastic trials.
+        # Fixed rule instead of a model: the first record with the requested property answers.
         selected = next((r for r in packed if r["key"] == event["key"]), None)
         return {
             "answer": selected["value"] if selected else None,

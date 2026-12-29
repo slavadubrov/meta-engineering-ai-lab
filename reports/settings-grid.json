@@ -1,6 +1,5 @@
 {
   "label": "Retrospective diagnostic on the 20 public development scenarios. It uses the fixture confidence scores and ignores the campaigns' decision budget; it is not a budget-matched optimizer comparison.",
-  "source_sha256": "29dc3f068a80af7baa50485fed344a95c6720ed8fa06e7befe7eee400f4a83d3",
   "scenario_count": 20,
   "threshold_classes": [
     {
@@ -30,7 +29,7 @@
   ],
   "single_settings": [
     {
-      "label": "Baseline",
+      "label": "Original settings",
       "patch": {},
       "passed": 13,
       "mean_storage_records": 1.7
@@ -77,7 +76,7 @@
       "mean_storage_records": 1.7
     },
     {
-      "label": "Agent's final configuration",
+      "label": "The model's final settings",
       "patch": {
         "filter_entity": true,
         "time_aware": true,

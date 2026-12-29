@@ -1,5 +1,5 @@
-// Run with Puppeteer installed, against the README HTTP server:
-// node web/smoke.mjs http://127.0.0.1:8000/web/
+// Needs Puppeteer and a running `make view`:
+// node web/smoke.mjs http://127.0.0.1:8075/web/memory.html
 import assert from "node:assert/strict";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";

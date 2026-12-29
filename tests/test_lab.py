@@ -1,26 +1,21 @@
 """Regression checks for state isolation, bounded proposals, evidence and deterministic replay."""
 
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch as mock_patch
 
-from lab.__main__ import export_site, proposal_context, propose
+from lab import ROOT
+from lab.__main__ import export_site, main, proposal_context, propose
 from lab.memory import Config, Memory, MemoryRecord, validate_scenarios
-from lab.runner import (
-    ROOT,
-    build_bundle,
-    export,
-    load_candidates,
-    read_bundle,
-    read_json,
-    run_scenario,
-    verify,
-)
+from lab.release import export, read_bundle, read_json, verify
+from lab.runner import build_bundle, load_candidates, run_scenario
 
 
 class ExperimentContractTests(unittest.TestCase):
@@ -222,6 +217,30 @@ class ExperimentContractTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(path)
 
+    def test_propose_and_evaluate_start_from_the_current_baseline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            export(root / "current-baseline", self.bundle, self.runs)
+            change, result = str(root / "change.json"), root / "result"
+            with mock_patch("lab.__main__.BASELINE_RELEASE", root / "current-baseline"):
+                for arguments in (
+                    ["propose", "--output", change],
+                    ["evaluate", "--candidate", change, "--output", str(result)],
+                ):
+                    with (
+                        mock_patch("sys.argv", ["lab", *arguments]),
+                        redirect_stdout(io.StringIO()),
+                    ):
+                        self.assertEqual(main(), 0)
+            candidate = read_bundle(result)["candidates"][-1]
+            self.assertEqual(candidate["parent_id"], "baseline")
+            self.assertEqual(candidate["recommendation"]["status"], "recommend_accept")
+
+    def test_missing_release_names_the_command_that_creates_one(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "make baseline"):
+                verify(Path(directory) / "missing")
+
     def test_two_generation_cli_and_eight_candidate_feedback(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -287,9 +306,9 @@ class ExperimentContractTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_bundle(repeats=1, extra={**proposal, "id": "ninth"}, parent_release=parent)
             with mock_patch(
-                "lab.runner.provenance", return_value={"source_files": {"changed": "hash"}}
+                "lab.release.provenance", return_value={"source_files": {"changed": "hash"}}
             ):
-                with self.assertRaisesRegex(ValueError, "Current source differs"):
+                with self.assertRaisesRegex(ValueError, "Current source differs.*make baseline"):
                     build_bundle(repeats=1, extra=proposal, parent_release=parent)
 
     def test_cli_null_candidate_is_rejected_before_output(self):
